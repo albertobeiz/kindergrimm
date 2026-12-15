@@ -1,340 +1,73 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>kindergrimm</title>
-<style>
-  :root { --ink: #1f1d1a; --paper: #f6f1e5; --paper2: #ece6d6; --line: #c4bba6; }
-  * { box-sizing: border-box; margin: 0; }
-  body {
-    /* dvh, or the phone's collapsing address bar makes the page jump */
-    min-height: 100vh; min-height: 100dvh;
-    background: var(--paper); color: var(--ink);
-    font: 13px/1.5 ui-monospace, "SF Mono", Menlo, monospace;
-    display: flex; align-items: center; justify-content: center;
-    padding: 32px 20px 44px;
-  }
-  main { width: 100%; max-width: 1100px; }
-
-  .top { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-  h1 { font-size: 22px; font-weight: normal; letter-spacing: .28em; }
-  .sub { opacity: .5; margin-top: 5px; letter-spacing: .05em; }
-
-  /* the github link — a real button, not a buried footer mention */
-  a.gh {
-    display: inline-flex; align-items: center; gap: 7px;
-    padding: 8px 13px; text-decoration: none; color: inherit;
-    border: 1px solid var(--ink); border-radius: 4px;
-    font-size: 11px; letter-spacing: .04em; white-space: nowrap;
-  }
-  a.gh:hover { background: var(--ink); color: var(--paper); }
-  a.gh svg { width: 14px; height: 14px; fill: currentColor; }
-
-  /* the hand-drawn rule: a border nobody ruled straight */
-  .rule {
-    height: 2px; margin: 16px 0 22px;
-    background: var(--ink); opacity: .8;
-    clip-path: polygon(0 30%, 12% 0, 34% 55%, 61% 8%, 83% 62%, 100% 22%,
-                       100% 78%, 78% 100%, 52% 44%, 26% 96%, 8% 40%, 0 82%);
-  }
-
-  section.cat { margin-bottom: 26px; }
-  section.cat:last-of-type { margin-bottom: 0; }
-  .cat-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
-  .cat-head b {
-    font-weight: normal; font-size: 12px; letter-spacing: .18em;
-    text-transform: uppercase;
-  }
-  .cat-head span { font-size: 11px; opacity: .5; }
-  .cat-head::after {
-    content: ''; flex: 1; height: 1px; background: var(--line);
-  }
-
-  .games { display: grid; gap: 10px; grid-template-columns: repeat(2, 1fr); }
-  .scenes { display: grid; gap: 10px; grid-template-columns: repeat(4, 1fr); }
-
-  a.scene {
-    position: relative; display: flex; flex-direction: column;
-    text-decoration: none; color: inherit; overflow: hidden;
-    border: 1px solid rgba(31,29,26,.22); border-radius: 4px;
-    background: var(--paper2);
-  }
-  a.scene:hover { border-color: var(--ink); }
-  a.scene .thumb {
-    height: 92px; width: 100%; object-fit: cover; display: block;
-    border-bottom: 1px solid rgba(31,29,26,.22);
-    filter: sepia(8%) saturate(92%);
-  }
-  .games a.scene .thumb { height: 150px; }
-  a.scene:hover .thumb { filter: none; }
-  a.scene .body { position: relative; padding: 8px 10px 9px; display: flex; flex-direction: column; gap: 2px; }
-  a.scene:hover .body { background: #e4dcc7; }
-  a.scene b { font-weight: normal; font-size: 12.5px; letter-spacing: .06em; }
-  a.scene span {
-    font-size: 10px; opacity: .6; line-height: 1.4;
-    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-  }
-  .games a.scene span { font-size: 12px; -webkit-line-clamp: 3; }
-  /* EXPERIMENTS get no thumbnail. A small sketch does not earn the
-     picture, and a broken/absent <img> in a grid of them looks like a
-     mistake — so the shelf is text-only on purpose and says so. */
-  .experiments .scenes { grid-template-columns: repeat(3, 1fr); }
-  .experiments a.scene .body { padding: 11px 12px 12px; gap: 3px; }
-  .experiments a.scene span { -webkit-line-clamp: 3; }
-
-  a.scene i {
-    position: absolute; right: 7px; top: -24px;
-    font-style: normal; font-size: 9px; opacity: .55;
-    background: var(--paper); padding: 1px 5px; border-radius: 3px;
-  }
-
-  /* a game is not one of three tools — it is what the tools are for.
-     The two games get the SAME card: same size, same ink, same weight,
-     so the menu never says one of them is the real one. */
-  a.game { background: #22242c; color: #e8e0cd; border-color: #22242c; }
-  a.game:hover { background: #22242c; border-color: #2c3040; }
-  a.game .thumb { border-bottom-color: rgba(232,224,205,.18); }
-  a.game:hover .body { background: #2c3040; }
-  a.game .body { padding: 11px 13px 12px; gap: 4px; }
-  a.game b { font-size: 17px; letter-spacing: .16em; }
-  a.game span { opacity: .62; }
-  a.game i { opacity: .85; background: #22242c; }
-
-  footer { margin-top: 22px; font-size: 11px; opacity: .38; letter-spacing: .04em; }
-  footer a { color: inherit; }
-
-  @media (max-width: 760px) {
-    .scenes { grid-template-columns: repeat(2, 1fr); }
-  }
-  @media (max-width: 620px) {
-    body { padding: 24px 16px 36px; align-items: flex-start; }
-    .games { grid-template-columns: 1fr; }
-    .games a.scene .thumb { height: 120px; }
-    h1 { font-size: 19px; letter-spacing: .22em; }
-  }
-</style>
-</head>
-<body>
-  <main>
-    <div class="top">
-      <div>
-        <h1>kindergrimm</h1>
-        <div class="sub">characters drawn by hand, by a machine · and the games they live in</div>
-      </div>
-      <a class="gh" href="https://github.com/albertobeiz/kindergrimm">
-        <svg viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38
-          0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01
-          1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95
-          0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27
-          2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82
-          1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01
-          2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
-        github
-      </a>
-    </div>
-    <div class="rule"></div>
-
-    <section class="cat">
-      <div class="cat-head"><b>play</b><span>three games, same weight — the menu doesn't say which is real</span></div>
-      <div class="games">
-        <a class="scene game" href="orla.html" data-k="1">
-          <img class="thumb" src="assets/thumbs/orla.jpg" alt="" loading="lazy">
-          <div class="body">
-            <b>class photo</b>
-            <span>the class photo, scored like a poker hand. pick five children
-                  of ten; the objects on the wall do the rest.</span>
-            <i>1</i>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#fffefa" />
+    <meta
+      name="description"
+      content="Make characters in 2D and 3D. Pick a species, roll new variants and explore the interactive scenes of DrawAI."
+    />
+    <title>DrawAI</title>
+    <link rel="icon" href="assets/mark.svg" />
+    <link rel="preload" href="assets/dm-sans.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="src/studio.css" />
+    <script type="importmap">
+      { "imports": { "three": "./vendor/three.module.js" } }
+    </script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="#2d" aria-label="DrawAI"
+        ><img src="assets/mark.svg" width="46" height="42" alt="" /><span>DrawAI</span></a
+      >
+      <nav id="dimension" aria-label="Dimension">
+        <a data-dim="2d" href="#2d"><i data-icon="pencil"></i>2D</a>
+        <a data-dim="3d" href="#3d"><i data-icon="cube"></i>3D</a>
+      </nav>
+      <nav id="mode" aria-label="Section">
+        <a id="make" href="#2d" aria-label="Generator" title="Generator"
+          ><i data-icon="sliders"></i><span>Generator</span></a
+        >
+        <button id="examples" aria-expanded="false" aria-controls="scenes">
+          <i data-icon="grid"></i><span>Examples</span><i data-icon="down"></i>
+        </button>
+        <div id="scenes" hidden></div>
+      </nav>
+    </header>
+    <main>
+      <section id="workspace" aria-label="Character view">
+        <div id="stage">
+          <div id="surface"></div>
+          <div id="actions">
+            <button class="round" id="expand" aria-label="Expand scene" title="Expand scene">
+              <i data-icon="expand"></i>
+            </button>
           </div>
-        </a>
-
-        <a class="scene game" href="game.html" data-k="2">
-          <img class="thumb" src="assets/thumbs/game.jpg" alt="" loading="lazy">
-          <div class="body">
-            <b>the dark floor</b>
-            <span>a baby school after dark. tap where the class walks — a child
-                  only fights what it can see, and light is the only sight.</span>
-            <i>2</i>
+          <div id="dock">
+            <button class="round" id="undo" aria-label="Undo" title="Undo" disabled>
+              <i data-icon="undo"></i>
+            </button>
+            <button id="random"><i data-icon="dice"></i><span>Randomize</span></button>
+            <button class="round" id="redo" aria-label="Redo" title="Redo" disabled>
+              <i data-icon="redo"></i>
+            </button>
           </div>
-        </a>
-
-        <a class="scene game" href="marbles.html" data-k="3">
-          <img class="thumb" src="assets/thumbs/marbles.jpg" alt="" loading="lazy">
-          <div class="body">
-            <b>marbles</b>
-            <span>a long sheet of ice and a tide walking down it. pull a
-                  marble back and let go — where it stops, it fights on
-                  its own.</span>
-            <i>3</i>
-          </div>
-        </a>
-      </div>
-    </section>
-
-    <section class="cat">
-      <div class="cat-head"><b>drawn · 2d</b><span>graphite on cream paper — the original generator</span></div>
-      <div class="scenes">
-        <a class="scene" href="editor.html" data-k="4">
-          <img class="thumb" src="assets/thumbs/editor.jpg" alt="" loading="lazy">
-          <div class="body">
-            <b>editor</b>
-            <span>one face and every parameter it has, with the recipe in JSON.</span>
-            <i>4</i>
-          </div>
-        </a>
-
-        <a class="scene" href="crowd.html" data-k="5">
-          <img class="thumb" src="assets/thumbs/crowd.jpg" alt="" loading="lazy">
-          <div class="body">
-            <b>crowd</b>
-            <span>35 live characters at once — the variety at a glance.</span>
-            <i>5</i>
-          </div>
-        </a>
-
-        <a class="scene" href="styles.html">
-          <img class="thumb" src="assets/thumbs/styles.jpg" alt="" loading="lazy">
-          <div class="body">
-            <b>styles</b>
-            <span>nine ways of painting the same five people — gothic to
-                  surrealism, in era order, both hands.</span>
-          </div>
-        </a>
-
-        <a class="scene" href="timeline.html">
-          <img class="thumb" src="assets/thumbs/timeline.jpg" alt="" loading="lazy">
-          <div class="body">
-            <b>timeline</b>
-            <span>the same nine on a dated line, 1310 to 1929. the axis is
-                  honest, so you can watch modernism detonate.</span>
-          </div>
-        </a>
-
-        <a class="scene" href="items.html" data-k="6">
-          <img class="thumb" src="assets/thumbs/items.jpg" alt="" loading="lazy">
-          <div class="body">
-            <b>toy shop</b>
-            <span>every object family × every rank: the contact sheet.</span>
-            <i>6</i>
-          </div>
-        </a>
-
-        <a class="scene" href="how.html" data-k="7">
-          <img class="thumb" src="assets/thumbs/how.jpg" alt="" loading="lazy">
-          <div class="body">
-            <b>how it works</b>
-            <span>eleven live steps from one pencil stroke to a creature
-                  that blinks.</span>
-            <i>7</i>
-          </div>
-        </a>
-      </div>
-    </section>
-
-    <section class="cat">
-      <div class="cat-head"><b>voxel · 3d</b><span>the same recipe, built out of cubes</span></div>
-      <div class="scenes">
-        <a class="scene" href="voxel.html" data-k="8">
-          <img class="thumb" src="assets/thumbs/voxel.jpg" alt="" loading="lazy">
-          <div class="body">
-            <b>voxel lab</b>
-            <span>the same recipe, built out of cubes. drag to walk around it.</span>
-            <i>8</i>
-          </div>
-        </a>
-
-        <a class="scene" href="voxelcrowd.html" data-k="9">
-          <img class="thumb" src="assets/thumbs/voxelcrowd.jpg" alt="" loading="lazy">
-          <div class="body">
-            <b>voxel crowd</b>
-            <span>twenty solids assembling on a midnight platform, under
-                  lanterns that go round.</span>
-            <i>9</i>
-          </div>
-        </a>
-      </div>
-    </section>
-
-    <section class="cat">
-      <div class="cat-head"><b>gloss · 3d</b><span>glossy chibi characters — solid geometry, not graphite</span></div>
-      <div class="scenes">
-        <a class="scene" href="gloss.html" data-k="0">
-          <img class="thumb" src="assets/thumbs/gloss.jpg" alt="" loading="lazy">
-          <div class="body">
-            <b>gloss lab</b>
-            <span>one chibi character and every knob it has — face, colour,
-                  finish.</span>
-            <i>0</i>
-          </div>
-        </a>
-
-        <a class="scene" href="glosscrowd.html">
-          <img class="thumb" src="assets/thumbs/glosscrowd.jpg" alt="" loading="lazy">
-          <div class="body">
-            <b>gloss sheet</b>
-            <span>thirty-five faces on a wall, looking around the room and
-                  reacting to it.</span>
-            
-          </div>
-        </a>
-
-        <a class="scene" href="photo.html">
-          <img class="thumb" src="assets/thumbs/photo.jpg" alt="" loading="lazy">
-          <div class="body">
-            <b>the photo</b>
-            <span>one seed, one class portrait — a giant, its class, the
-                  weather and the garden, lit like a toy shelf.</span>
-          </div>
-        </a>
-      </div>
-    </section>
-
-    <section class="cat">
-      <div class="cat-head"><b>object · 3d</b><span>plastic plants off the nursery shelf — one recipe, four species</span></div>
-      <div class="scenes">
-        <a class="scene" href="objects.html">
-          <img class="thumb" src="assets/thumbs/objects.jpg" alt="" loading="lazy">
-          <div class="body">
-            <b>objects lab</b>
-            <span>grass, plant, tree, flower — four soli-house plants from
-                  one recipe, with the knobs to read it.</span>
-          </div>
-        </a>
-      </div>
-    </section>
-
-    <section class="cat experiments">
-      <div class="cat-head"><b>experiments</b><span>small sketches — no thumbnail, no promises</span></div>
-      <div class="scenes">
-        <a class="scene" href="crowdbrush.html">
-          <div class="body">
-            <b>crowd · p5.brush</b>
-            <span>the same 35 characters, drawn by a second hand —
-                  p5.brush's tips and hatching instead of the graphite
-                  engine. <i>?seed=7</i> on both crowds to compare.</span>
-          </div>
-        </a>
-
-        <a class="scene" href="pipes.html">
-          <div class="body">
-            <b>pipes</b>
-            <span>a living schematic three layers deep. it draws itself,
-                  tours its own eight angles, and twice a turn the grids
-                  fall exactly into line.</span>
-          </div>
-        </a>
-      </div>
-    </section>
-
-    <footer>graphite on cream paper · <a href="https://github.com/albertobeiz/kindergrimm">github.com/albertobeiz/kindergrimm</a></footer>
-  </main>
-
-  <script>
-    // the same number keys the draft uses, for the same reason
-    addEventListener('keydown', e => {
-      const a = document.querySelector(`a[data-k="${e.key}"]`);
-      if (a) location.href = a.getAttribute('href');
-    });
-  </script>
-</body>
+          <p id="tip" hidden></p>
+          <p id="feedback" role="status" hidden></p>
+        </div>
+      </section>
+      <aside aria-label="Species">
+        <div id="species" role="group" aria-label="Choose a species"></div>
+      </aside>
+    </main>
+    <noscript>Turn on JavaScript to draw characters.</noscript>
+    <script src="src/sketch.js"></script>
+    <script src="src/pencil.js"></script>
+    <script src="src/faces.js"></script>
+    <script src="src/life.js"></script>
+    <script src="src/oddities.js"></script>
+    <script src="src/characters.js"></script>
+    <script type="module" src="src/studio.js"></script>
+  </body>
 </html>

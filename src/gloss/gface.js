@@ -86,7 +86,7 @@ export function createGlossFace(built, opts = {}) {
       if (blinkT <= 0) { blinkT = .13; nextBlink = 1.2 + Math.random() * 3; }
     },
 
-    update(t, dt) {
+    update(t, dt, look) {
       // ---- blink ----
       if (blinkT > 0) blinkT -= dt;
       else if (t > nextBlink) { blinkT = .13; nextBlink = t + 1.4 + Math.random() * 3.4; }
@@ -112,8 +112,8 @@ export function createGlossFace(built, opts = {}) {
           else next = t + 1.4 + Math.random() * 4;
         }
       }
-      const tx = dir === 'left' ? -1 : dir === 'right' ? 1 : 0;
-      const ty = dir === 'up' ? 1 : dir === 'down' ? -1 : 0;
+      const tx = look ? look.x : dir === 'left' ? -1 : dir === 'right' ? 1 : 0;
+      const ty = look ? look.y : dir === 'up' ? 1 : dir === 'down' ? -1 : 0;
       // Both springs are stepped with the EXACT critically-damped
       // solution, not Euler: the eye spring is stiff (ω·dt > 1 on any
       // long frame, and building a character costs ~20ms), and an Euler step

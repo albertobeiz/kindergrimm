@@ -1,15 +1,5 @@
 #!/usr/bin/env python3
-"""Dev server for drawai.
-
-Plain `http.server` lets the browser cache ES modules by URL, so editing
-src/*.js and reloading can still run the previous build (and a removed
-export shows up as a phantom SyntaxError). Everything is served
-no-store here — this is a scratch drawing tool, not a CDN.
-
-It also mimics Vercel's `cleanUrls` (see vercel.json): `/photo` serves
-photo.html, and `/photo.html` redirects to `/photo`. Production does
-this and dev must agree, or a link that works on one 404s on the other.
-"""
+"""Serve the local DrawAI demo without caching. Mirror clean URLs in development."""
 import os
 import sys
 from functools import partial
@@ -53,4 +43,4 @@ if __name__ == "__main__":
     root = sys.argv[2] if len(sys.argv) > 2 else "."
     handler = partial(NoCacheHandler, directory=root)
     print(f"drawai on http://localhost:{port}")
-    ThreadingHTTPServer(("", port), handler).serve_forever()
+    ThreadingHTTPServer(("127.0.0.1", port), handler).serve_forever()

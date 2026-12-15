@@ -2,14 +2,8 @@
 // the character, the sheet as it always was) and `biped` (a chibi torso on
 // two stub feet, arms at the sides).
 //
-// Everything here is RAYMAN anatomy: no arms, no legs, no neck. The
-// torso is an upright pill (a superellipsoid taller than it is wide,
-// squared just enough to read as a cylinder), the hands are balls
-// FLOATING beside it, the feet are shoes floating under it, and the
-// air in the gaps is what makes it a character and not a figurine. The head
-// still SINKS into the torso — the one joint that is a socket, not a
-// gap. The head stays the character: the whole frame adds roughly half a
-// head of height, never more, so the face keeps carrying the sheet.
+// The little limbs meet the torso inside its silhouette. Head motion
+// is independent, so each shoe stays at ground level during a glance.
 //
 // The split of labour follows the muzzle rule: this part knows what a
 // frame IS (the proportions, where limbs sit), so `frameLayout` states
@@ -54,7 +48,7 @@ export const Frame = {
     hips: { label: 'torso width', range: [.2, .6] },
     squat: { label: 'torso height', range: [.18, .55] },
     belly: { label: 'torso square', range: [2, 4.5] },
-    float: { label: 'float gap', range: [.02, .3] },
+    float: { label: 'leg length', range: [.02, .3] },
     footR: { label: 'foot size', range: [.1, .35] },
     handR: { label: 'hand size', range: [.08, .3] },
     handY: { label: 'hand height', range: [0, 1] },
@@ -81,6 +75,10 @@ export const Frame = {
       add({ type: 'solid', id: 'torso', frame: true, shell: true, cast: true,
             rx: Fr.torso.rx, ry: Fr.torso.ry, rz: Fr.torso.rz, exp: Fr.torso.exp,
             pos: Fr.torso.pos, color: L.body });
+    }
+    for (const joint of Fr.joints) {
+      add({ type:'solid', frame:true, cast:true, finish:'acc', exp:2.4,
+            color: joint.id.startsWith('arm') && O.dressed ? O.cloth : L.body, ...joint });
     }
     // gloves and shoes are ALWAYS worn — soft plastic in their own
     // colours, never the character's pour
@@ -191,7 +189,7 @@ const meshTop = ({ verts }) => verts.reduce((m, v) => Math.max(m, v[1]), 0);
 export function frameLayout(F, { r, ry }, stance) {
   const sink = ry * .22;                        // the head's socket overlap
   const footR = F.footR * r;
-  const gap = F.float * r;                      // the Rayman air
+  const gap = F.float * r;                      // exposed ankle length
 
   // one LEFT shoe, splayed a few degrees; every other foot is a turn
   // or a mirror of it
@@ -200,9 +198,6 @@ export function frameLayout(F, { r, ry }, stance) {
   const shoeR = mirrorX(shoeL);
   const footTop = meshTop(shoeL);
 
-  // biped: an upright pill, two shoes floating under it, two mitts
-  // floating beside it. Nothing touches anything — the gaps are load-
-  // bearing, they are what says "character" instead of "figurine".
   const rxT = F.hips * r, ryT = F.squat * r * 1.15, rzT = F.hips * r * .92;
   const tCy = footTop + gap + ryT;
   const handR = F.handR * r;
@@ -216,8 +211,14 @@ export function frameLayout(F, { r, ry }, stance) {
             tCy - ryT + F.handY * ryT * 2, 0],
     })),
   ];
+  const joints = [-1,1].flatMap(side => [
+    { id:'leg'+side, rx:footR*.54, ry:gap*.63+ryT*.36, rz:footR*.57,
+      pos:[side*rxT*.73, footTop+gap*.5, r*.02] },
+    { id:'arm'+side, rx:handR*1.35, ry:handR*.72, rz:handR*.75,
+      pos:[side*rxT, tCy-ryT+F.handY*ryT*2,0], tilt:side*-.24 }
+  ]);
   return {
-    stance,
+    stance, joints,
     torso: { rx: rxT, ry: ryT, rz: rzT, exp: F.belly, pos: [0, tCy, 0] },
     limbs,
     headBase: tCy + ryT - sink,

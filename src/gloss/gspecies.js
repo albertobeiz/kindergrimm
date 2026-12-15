@@ -38,6 +38,16 @@
 export const GSPECIES = {
   wildcard: { label: 'wildcard', cast: {} },
 
+  alien: {
+    label: 'alien', body: { sphere: 86, cube: 14 },
+    cast: {
+      crest: { style: { stubs: 100 }, size: [.84, 1.14] },
+      eyes: { style: { googly: 32, spiral: 27, ring: 22, wobble: 19 }, size: [.16, .21] },
+      mouth: { style: { zig: 35, holler: 23, smile: 27, open: 15 } },
+      hair: { style: { none: 100 } },
+    },
+  },
+
   bear: {
     label: 'bear',
     stance: { none: 56, biped: 44 },
