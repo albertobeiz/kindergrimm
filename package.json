@@ -4,13 +4,8 @@
   "type": "module",
   "scripts": {
     "start": "python3 serve.py",
-    "test": "node tools/check.cjs && node tools/studio-check.cjs && node tools/stories-check.cjs && node tools/bureau-check.cjs",
-    "render": "node tools/render.cjs",
-    "sound": "node tools/sound.cjs",
-    "pack": "node tools/pack.cjs",
-    "pack:bureau": "node tools/pack-bureau.cjs",
-    "portraits": "node tools/portraits.cjs",
-    "test:webkit": "node tools/check.cjs --webkit && node tools/studio-check.cjs --webkit && node tools/stories-check.cjs --webkit && node tools/bureau-check.cjs --webkit"
+    "test": "node tools/studio-check.cjs",
+    "test:webkit": "node tools/studio-check.cjs --webkit"
   },
   "devDependencies": {
     "playwright": "1.62.1"

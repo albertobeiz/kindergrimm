@@ -4,10 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="theme-color" content="#fffefa" />
-    <meta
-      name="description"
-      content="Make characters in 2D and 3D. Pick a species, roll new variants and explore the interactive scenes of DrawAI."
-    />
+    <meta name="description" content="A grid of characters glancing at each other, drawn in 2D or sewn in 3D." />
     <title>DrawAI</title>
     <link rel="icon" href="assets/mark.svg" />
     <link rel="preload" href="assets/dm-sans.woff2" as="font" type="font/woff2" crossorigin />
@@ -25,41 +22,13 @@
         <a data-dim="2d" href="#2d"><i data-icon="pencil"></i>2D</a>
         <a data-dim="3d" href="#3d"><i data-icon="cube"></i>3D</a>
       </nav>
-      <nav id="mode" aria-label="Section">
-        <a id="make" href="#2d" aria-label="Generator" title="Generator"
-          ><i data-icon="sliders"></i><span>Generator</span></a
-        >
-        <button id="examples" aria-expanded="false" aria-controls="scenes">
-          <i data-icon="grid"></i><span>Examples</span><i data-icon="down"></i>
-        </button>
-        <div id="scenes" hidden></div>
-      </nav>
+      <button id="expand" aria-label="Expand scene" title="Expand scene">
+        <i data-icon="expand"></i>
+      </button>
     </header>
-    <main>
-      <section id="workspace" aria-label="Character view">
-        <div id="stage">
-          <div id="surface"></div>
-          <div id="actions">
-            <button class="round" id="expand" aria-label="Expand scene" title="Expand scene">
-              <i data-icon="expand"></i>
-            </button>
-          </div>
-          <div id="dock">
-            <button class="round" id="undo" aria-label="Undo" title="Undo" disabled>
-              <i data-icon="undo"></i>
-            </button>
-            <button id="random"><i data-icon="dice"></i><span>Randomize</span></button>
-            <button class="round" id="redo" aria-label="Redo" title="Redo" disabled>
-              <i data-icon="redo"></i>
-            </button>
-          </div>
-          <p id="tip" hidden></p>
-          <p id="feedback" role="status" hidden></p>
-        </div>
-      </section>
-      <aside aria-label="Species">
-        <div id="species" role="group" aria-label="Choose a species"></div>
-      </aside>
+    <main id="stage">
+      <div id="surface"></div>
+      <p id="feedback" role="status" hidden></p>
     </main>
     <noscript>Turn on JavaScript to draw characters.</noscript>
     <script src="src/sketch.js"></script>

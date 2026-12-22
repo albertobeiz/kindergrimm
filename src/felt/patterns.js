@@ -1,19 +1,5 @@
 import { makeRng } from '../rng.js';
 
-// Body cut, eyes, mouth, accessory, dye, fabric, temperament, fur.
-export const patterns = {
-  bunny: ['Bunny', 0, 0, 0, 0, 0, 0, 1, 1],
-  bear: ['Bear', 2, 1, 1, 1, 1, 1, 4, 3],
-  cat: ['Cat', 1, 2, 2, 2, 2, 2, 2, 1],
-  monster: ['Monster', 3, 3, 3, 3, 3, 3, 3, 2],
-  alien: ['Alien', 4, 4, 4, 4, 4, 0, 1, 0],
-  slime: ['Slime', 5, 5, 5, 5, 5, 3, 0, 0],
-  robot: ['Robot', 6, 6, 6, 6, 6, 2, 1, 0],
-  rock: ['Rock', 1, 7, 7, 7, 7, 1, 2, 0],
-  humanoid: ['Human', 2, 8, 8, 0, 8, 0, 0, 0],
-  wildcard: ['Wildcard', 0, 9, 9, 1, 9, 3, 4, 2],
-};
-
 const fields = ['body', 'eyes', 'mouth', 'extras', 'color', 'finish', 'nature', 'fur'];
 
 // Pigment, contrasting cloth, lining. Dark dyes still pick up the light on the nap.
@@ -63,9 +49,7 @@ const counts = {
 
 export function pattern(id, seed) {
   const rng = makeRng(seed);
-  const rolls = Object.fromEntries(
-    fields.map((key, i) => [key, seed === undefined ? patterns[id][i + 1] : rng.ri(0, 1e9)]),
-  );
+  const rolls = Object.fromEntries(fields.map((key) => [key, rng.ri(0, 1e9)]));
   return { dim: '3d', id, rolls };
 }
 export function design({ id, rolls }) {
