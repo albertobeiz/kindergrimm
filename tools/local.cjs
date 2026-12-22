@@ -19,19 +19,22 @@ const gpu =
     ? ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist']
     : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
 
-async function session(run) {
+async function session(run, hasTouch) {
   const browser = await (process.argv.includes('--webkit')
     ? webkit.launch()
     : chromium.launch({ args: gpu }));
   try {
-    const page = await browser.newPage({ viewport: { width: 900, height: 580 }, hasTouch: true });
+    const page = await browser.newPage({ viewport: { width: 900, height: 580 }, hasTouch });
     const errors = [];
     page.on('pageerror', (e) => {
       errors.push(e);
       console.error(e.stack);
     });
+    // A shader that does not compile only says so here.
     page.on('console', (m) => {
-      if (m.type() === 'error') console.error(m.text());
+      if (m.type() !== 'error') return;
+      errors.push(new Error(m.text()));
+      console.error(m.text());
     });
     await routeStudio(page);
     page.setDefaultTimeout(25000);

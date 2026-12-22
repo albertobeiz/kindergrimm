@@ -131,7 +131,7 @@ const crests = {
     for (const s of [-1, 1]) {
       const e = k.joint(j, s * R * 0.42, y - R * 0.14, z - 0.02);
       k.slab(e, [0, 0, 0], leaf(R * 0.44, R * 1.1), k.inks.a, { thick: 0.045 });
-      k.slab(e, [0, R * 0.16, 0.022], leaf(R * 0.2, R * 0.7), k.inks.c, { thick: 0.012, plain: 1 });
+      k.slab(e, [0, R * 0.16, 0.022], leaf(R * 0.2, R * 0.7), k.inks.c, { thick: 0.012 });
       k.live((m) => (e.rz = -s * 0.16 + m.sway * 0.8 + 0.04 * Math.sin(m.t * 1.7 + s)));
     }
   },
@@ -139,7 +139,7 @@ const crests = {
     for (const s of [-1, 1]) {
       const e = k.joint(j, s * R * 0.7, y - R * 0.2, z - 0.03);
       k.slab(e, [0, 0, 0], disc(R * 0.33), k.inks.b, { thick: 0.06 });
-      k.slab(e, [0, 0, 0.03], disc(R * 0.17), k.inks.c, { thick: 0.012, plain: 1 });
+      k.slab(e, [0, 0, 0.03], disc(R * 0.17), k.inks.c, { thick: 0.012 });
       k.live((m) => (e.rz = m.sway * 0.5));
     }
   },
@@ -242,6 +242,7 @@ const small = {
   // A tumbler. Push it and it comes back.
   tumbler: {
     time: 4,
+    stuff: ['wood', 'wood', 'glaze', 'clay'],
     make(k) {
       const { a, b } = k.inks,
         R = 0.34;
@@ -293,6 +294,7 @@ const small = {
   // The one trick every owl knows.
   owl: {
     time: 2.4,
+    stuff: ['glaze', 'glaze', 'wood'],
     make(k) {
       const { a, b, c, dark, white } = k.inks;
       const body = k.joint(k.root);
@@ -334,6 +336,7 @@ const small = {
   // One inside another inside another.
   doll: {
     time: 5,
+    stuff: 'wood',
     make(k) {
       const { rng } = k;
       const levels = [];
@@ -379,6 +382,7 @@ const small = {
   // Nobody has ever seen all of it.
   egg: {
     time: 4.4,
+    stuff: 'glaze',
     make(k) {
       const { rng } = k,
         { a, b, c, dark, white } = k.inks;
@@ -399,6 +403,7 @@ const small = {
       });
       k.paint(low, 'zigzag', dark, { n: 11, from: 1, to: 0.87 });
       k.ball(nest, [0, 0.36, 0], [0.285, 0.1, 0.27], dark, { plain: 1, key: -0.3 });
+      k.wear('clay');
       const body = k.joint(nest, 0, 0.36);
       const skull = k.ball(body, [0, 0, 0], [0.235, 0.25, 0.225], skin);
       face(k, body, skull, { y: 0.075, R: 0.21, lids: skin, count: rng.pick([1, 2, 2, 3]) });
@@ -407,6 +412,7 @@ const small = {
         k.slab(w, [0, 0, 0], leaf(0.13, 0.26), skin, { thick: 0.04 });
         return { w, s };
       });
+      k.wear('glaze');
       const top = k.joint(body);
       const lid = k.turned(top, [0, 0, 0], path('.295 0, .27 .14, .19 .27, .09 .34, 0 .36'), shell, {
         smooth: true,
@@ -431,6 +437,7 @@ const small = {
   // Wind it up. Regret it.
   jack: {
     time: 4.2,
+    stuff: 'wood',
     bang: 0.85,
     square: true,
     make(k) {
@@ -453,7 +460,7 @@ const small = {
               [-s / 2, s / 2],
             ],
             rng.pick([b, b, white]),
-            { thick: 0.012, plain: 1, key: 0.42 },
+            { thick: 0.012, key: 0.42 },
           );
         }
       const crank = k.joint(k.root, 0.29, 0.2, 0.04);
@@ -469,6 +476,7 @@ const small = {
         return [0.085 * Math.sin(u), t, 0.085 * Math.cos(u)];
       });
       k.tube(coil, turns, 0.013, white, { n: 120 });
+      k.wear('clay');
       const head = k.joint(k.root);
       const skull = k.ball(head, [0, 0, 0], [0.15, 0.145, 0.14], c);
       face(k, head, skull, { y: 0.035, R: 0.145, lids: c, count: 2 });
@@ -493,6 +501,7 @@ const small = {
   // All mouth. Somebody lives in there.
   mouth: {
     time: 4,
+    stuff: 'clay',
     bang: 2.78,
     make(k) {
       const { rng } = k,
@@ -512,7 +521,7 @@ const small = {
       const tooth = (at, j, y, z, r, h, rz) => {
         const t = (at - 0.5) * 2.3;
         const f = k.joint(j, Math.sin(t) * 0.318, y, z + Math.cos(t) * 0.318, { rz });
-        k.turned(f, [0, 0, 0], cone(r, h), white, { key: 0.16 });
+        k.turned(f, [0, 0, 0], cone(r, h), white, { key: 0.16, stuff: 'bare' });
       };
       // The lower ones close between the upper ones.
       const n = rng.pick([4, 5, 6]);
@@ -541,6 +550,7 @@ const small = {
   // In it goes. Out it comes, one eye at a time.
   snail: {
     time: 4,
+    stuff: 'clay',
     square: true,
     make(k) {
       const { rng } = k,
@@ -549,7 +559,9 @@ const small = {
       const foot = k.joint(k.root);
       k.ball(foot, [0, 0.05, 0], [0.41, 0.06, 0.14], a);
       const house = k.joint(k.root, -d * 0.09, 0.07);
-      const shell = k.ball(house, [0, 0.27, 0], [0.28, 0.28, 0.19], b);
+      const shell = k.ball(house, [0, 0.27, 0], [0.28, 0.28, 0.19], b, {
+        stuff: rng.pick(['glaze', 'wood']),
+      });
       const spiral = Array.from({ length: 44 }, (_, i) => {
         const t = i / 43,
           u = d * t * 2.4 * tau + 1.2,
@@ -558,7 +570,7 @@ const small = {
           y = 0.27 + r * Math.cos(u);
         return [x, y, k.front(shell, x, y)];
       });
-      k.tube(house, spiral, 0.02, b === dark ? c : rng.pick([c, dark]), { n: 90, key: 0.1 });
+      k.tube(house, spiral, 0.024, b === dark ? c : rng.pick([c, dark]), { n: 90, key: 0.1, stuff: 'cord' });
       const neck = k.joint(k.root, d * 0.24, 0.06, 0.02);
       k.tube(neck, path('-.1 0 0, .03 .05 0, .08 .2 0, .09 .25 0', d), 0.075, a, { n: 12 });
       const head = k.joint(neck, d * 0.09, 0.27, 0);
@@ -596,6 +608,7 @@ const small = {
   // Plenty of hands and nothing to do.
   octopus: {
     time: 5,
+    stuff: 'knit',
     make(k) {
       const { a, b, c, white } = k.inks;
       const head = k.joint(k.root, 0, 0.17);
@@ -663,6 +676,7 @@ const small = {
   // Castanets.
   crab: {
     time: 3.4,
+    stuff: ['clay', 'glaze'],
     square: true,
     make(k) {
       const { a, b, c } = k.inks;
@@ -732,6 +746,7 @@ const small = {
   // Shows off at the slightest excuse.
   cactus: {
     time: 3.6,
+    stuff: 'knit',
     make(k) {
       const { rng } = k,
         { a, b, c, white } = k.inks;
@@ -740,6 +755,7 @@ const small = {
         [0, 0, 0],
         path('0 0, .17 0 .02, .215 .18 .01, .25 .18 .012, .25 .25 .015, 0 .25'),
         b,
+        { stuff: rng.pick(['clay', 'glaze', 'wood']) },
       );
       k.paint(pot, 'zigzag', white, { n: 12, from: 0.34, to: 0.55 });
       const body = k.joint(k.root, 0, 0.22);
@@ -754,7 +770,7 @@ const small = {
       const flower = k.joint(body, 0.02, 0.495, 0.04);
       const petals = Array.from({ length: 6 }, (_, i) => {
         const p = k.joint(flower, 0, 0, 0, { rz: (i / 6) * tau });
-        k.slab(p, [0, 0, 0], leaf(0.075, 0.12), c, { thick: 0.025 });
+        k.slab(p, [0, 0, 0], leaf(0.075, 0.12), c, { thick: 0.025, stuff: 'clay' });
         return p;
       });
       k.ball(flower, [0, 0, 0.012], 0.03, white);
@@ -780,6 +796,7 @@ const small = {
   // Careful with that.
   cyclops: {
     time: 3.6,
+    stuff: ['clay', 'knit'],
     bang: 0.5,
     make(k) {
       const { a, b, c, dark } = k.inks;
@@ -840,6 +857,7 @@ const small = {
   // Never misses.
   toucan: {
     time: 3,
+    stuff: 'wood',
     square: true,
     make(k) {
       const { rng } = k,
@@ -912,6 +930,7 @@ const small = {
   // A gentleman never forgets who lives upstairs.
   mushroom: {
     time: 3.4,
+    stuff: 'clay',
     make(k) {
       const { rng } = k,
         { a, b, c, white, dark } = k.inks;
@@ -927,7 +946,7 @@ const small = {
         [0, 0, 0],
         path('0 .03, .3 .015 .05, .41 -.015 .02, .38 .18 .2, .1 .33 .2, 0 .33'),
         a,
-        { key: 0.35 },
+        { key: 0.35, stuff: rng.pick(['glaze', 'knit', 'clay']) },
       );
       pattern(k, dome, b, {
         name: rng.pick(['dots', 'dots', 'gores', 'scales', 'quarters']),
@@ -965,6 +984,7 @@ const small = {
   // They do not get on.
   twins: {
     time: 3.4,
+    stuff: ['glaze', 'clay'],
     bang: 0.75,
     make(k) {
       const { a, b, c } = k.inks;
@@ -974,7 +994,7 @@ const small = {
       for (const s of [-1, 1]) k.ball(body, [s * 0.12, 0.03, 0.16], [0.075, 0.032, 0.09], c);
       const heads = [-1, 1].map((s) => {
         const skin = s < 0 ? a : b;
-        const set = beads(k, body, 5, [0.075, 0.062], [skin, c], { key: -0.25 });
+        const set = beads(k, body, 5, [0.075, 0.062], [skin, c], { key: -0.25, stuff: 'wood' });
         const j = k.joint(body);
         const skull = k.ball(j, [0, 0, 0], [0.165, 0.155, 0.155], skin);
         face(k, j, skull, { y: 0.02, R: 0.155, lids: skin });
@@ -1002,6 +1022,7 @@ const small = {
   // The only one with hair, and it is not very attached to it.
   mop: {
     time: 5,
+    stuff: 'clay',
     bang: 0.95,
     make(k) {
       const { rng } = k,
@@ -1037,7 +1058,11 @@ const small = {
             [0, -0.17, wide * 0.9],
             [0, -l, wide * 0.95],
           ];
-          k.tube(j, line, rng.r(0.031, 0.038), rng.pick([a, a, b]), { n: 12, key: Math.cos(t) * 0.1 });
+          k.tube(j, line, rng.r(0.031, 0.038), rng.pick([a, a, b]), {
+            n: 12,
+            key: Math.cos(t) * 0.1,
+            stuff: 'cord',
+          });
           cords.push({ j, t, high, delay: rng.r(0, 0.35), spin: rng.r(-0.9, 0.9), lie: rng.r(1.3, 1.52) });
         }
       };
@@ -1073,9 +1098,11 @@ const tall = {
   // Everybody has an opinion.
   totem: {
     time: 3.2,
+    stuff: 'wood',
     make(k) {
       const { rng, inks } = k;
-      const colours = [inks, ...inks.others(3)];
+      const colours = [inks, ...inks.others(3)],
+        stuffs = rng.shuffle(['wood', 'glaze', 'clay', 'knit']);
       const floors = [];
       let y = 0;
       const limit = k.h - 0.26;
@@ -1085,6 +1112,7 @@ const tall = {
         const want = { ball: 0.48, cube: 0.42, drum: 0.36, bowl: 0.34, cone: 0.42 }[kind];
         const high = limit - y - want < 0.2 ? limit - y : want;
         const j = k.joint(k.root, 0, y);
+        k.wear(stuffs[i % stuffs.length]);
         let part;
         if (kind === 'cube') part = k.box(j, [0, high / 2, 0], [0.29, high / 2, 0.27], a);
         else if (kind === 'ball') part = k.ball(j, [0, high / 2, 0], [0.31, high / 2, 0.3], a);
@@ -1149,6 +1177,7 @@ const tall = {
   // A push puppet. Somebody has pressed the button.
   giraffe: {
     time: 3.4,
+    stuff: 'wood',
     make(k) {
       const { rng } = k,
         { a, b, c, dark, white } = k.inks;
@@ -1231,6 +1260,7 @@ const tall = {
   // Two legs, and it only trusts one of them.
   flamingo: {
     time: 3.4,
+    stuff: 'wood',
     make(k) {
       const { rng } = k,
         { a, b, c, dark, white } = k.inks;
@@ -1354,6 +1384,7 @@ const long = {
   // The back half has its own ideas.
   dachshund: {
     time: 3.8,
+    stuff: 'wood',
     make(k) {
       const { a, b, c, dark } = k.inks;
       const d = k.rng.pick([-1, 1]);
@@ -1363,7 +1394,7 @@ const long = {
         chest = k.joint(k.root);
       const rings = Array.from({ length: n }, (_, i) => {
         const j = k.joint(k.root);
-        k.ball(j, [0, 0, 0], [0.115, 0.165, 0.165], i % 2 ? b : a);
+        k.ball(j, [0, 0, 0], [0.115, 0.165, 0.165], i % 2 ? b : a, { stuff: 'knit' });
         return j;
       });
       k.ball(rear, [0, 0.33, 0], [0.17, 0.185, 0.18], a);
@@ -1430,6 +1461,7 @@ const long = {
   // Everyone nearby will flinch.
   crocodile: {
     time: 3.2,
+    stuff: 'wood',
     bang: 1.12,
     make(k) {
       const { rng } = k,
@@ -1517,6 +1549,7 @@ const long = {
       }
       k.ball(upper, [d * 0.56, 0.1, 0.05], [0.045, 0.03, 0.04], b);
       // A friend with a dangerous job.
+      k.wear('clay');
       const bird = k.joint(k.root);
       k.ball(bird, [0, 0.05, 0], [0.06, 0.05, 0.05], c);
       k.ball(bird, [d * 0.035, 0.1, 0.01], 0.038, c);
@@ -1550,6 +1583,7 @@ const long = {
   // The wave starts at the front and there is always somebody late.
   caterpillar: {
     time: 3.4,
+    stuff: 'knit',
     make(k) {
       const { rng, inks } = k,
         { a, c } = inks;
@@ -1619,6 +1653,7 @@ const long = {
   // Hold on to your hat.
   whale: {
     time: 3.8,
+    stuff: ['glaze', 'glaze', 'clay'],
     bang: 0.78,
     make(k) {
       const { rng } = k,

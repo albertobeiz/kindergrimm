@@ -1,10 +1,128 @@
 import * as T from 'three';
 import { panel, swing } from './flat.js';
 import { clamp, curve, mix, tau } from './kit.js';
+import { names, plates, reading, side, span } from './stuff.js';
 
 // The solid hand. The same parts as flat.js, turned into painted toys that stand in
 // a cabinet with the sun on it. A character is a single mesh whose bones are its joints.
 const colour = new T.Color();
+
+// ---- relief ----
+
+// How deep the relief of each stuff goes, in cells, how much it tints, how rough it is,
+// and how deep are the dents that somebody left while making it.
+const finishes = {
+  bare: [0, 0, 0.55, 0],
+  wood: [0.017, 0.62, 0.4, 0.005],
+  clay: [0.036, 0.5, 0.46, 0.02],
+  glaze: [0.004, 1, 0.16, 0.007],
+  knit: [0.03, 0.9, 0.95, 0.006],
+  cord: [0.026, 0.8, 0.9, 0],
+  plaster: [0.011, 0.24, 0.85, 0.006],
+};
+const kinds = Object.keys(finishes);
+// How it is wrapped: like a solid block, from three sides, or round and round.
+const wraps = { bare: 0, wood: 0, clay: 1, glaze: 1, knit: 2, cord: 2, plaster: 1 };
+
+function emboss() {
+  const map = new T.DataArrayTexture(plates(), side, side, names.length);
+  map.wrapS = map.wrapT = T.RepeatWrapping;
+  map.magFilter = T.LinearFilter;
+  map.minFilter = T.LinearMipmapLinearFilter;
+  map.generateMipmaps = true;
+  map.anisotropy = 4;
+  map.needsUpdate = true;
+  return map;
+}
+
+const list = (rows) => rows.map((row) => 'vec4(' + row.map((x) => x.toFixed(4)) + ')').join();
+const relief = `${reading}
+  varying vec4 v_stuff;
+  varying vec3 v_spot, v_side;
+  const vec4 finishes[${kinds.length}] = vec4[${kinds.length}](${list(Object.values(finishes))});
+  const int wraps[${kinds.length}] = int[${kinds.length}](${kinds.map((name) => wraps[name]).join()});
+  vec3 feel(vec2 at, float layer) {
+    vec3 s = touch(at, layer, .3);
+    return vec3(dot(s.xy, dFdx(at)), dot(s.xy, dFdy(at)), s.z);
+  }
+  vec3 relief(int kind) {
+    float layer = float(kind) - 1., seed = fract(v_stuff.x) * 6.28;
+    if (kind == 0) return vec3(0);
+    if (wraps[kind] == 2) return feel(v_stuff.yz, layer);
+    vec3 p = v_spot / ${span} + seed * vec3(1.7, 2.9, 2.3);
+    if (wraps[kind] == 0 && v_stuff.y > .5) p = p.yxz;
+    // The rings of a block are sheets that cross it, not quite square to us.
+    if (wraps[kind] == 0) return feel(vec2(p.x * cos(.5 + seed * .13) + p.z * sin(.5 + seed * .13), p.y), layer);
+    vec3 w = pow(abs(v_side), vec3(5));
+    return (feel(p.zy, layer) * w.x + feel(p.xz, layer) * w.y + feel(p.xy, layer) * w.z) / (w.x + w.y + w.z);
+  }
+  // Which way the surface leans at this pixel, in cells.
+  vec2 rise(vec4 finish, vec3 bumps) {
+    vec3 q = v_spot * 13. + fract(v_stuff.x) * 40.;
+    float dents = dot(sin(q), cos(q.zxy * .83));
+    return bumps.xy * finish.x * ${(side / 2).toFixed(1)} + vec2(dFdx(dents), dFdy(dents)) * finish.w;
+  }`;
+
+// Every material is dressed the same way and has the last word on what is its own.
+const shine = [['roughnessmap_fragment', 'float roughnessFactor = mix(finish.z, .16, v_stuff.w);']];
+function dress(material, swatches, size, own = []) {
+  const after = (chunk, text) => [chunk, '#include <' + chunk + '>\n' + text];
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, { swatches: { value: swatches }, size: { value: size } });
+    const edit = (which, pairs) => {
+      for (const [chunk, text] of pairs)
+        shader[which] = shader[which].replace('#include <' + chunk + '>', text);
+    };
+    edit('vertexShader', [
+      after(
+        'common',
+        'attribute vec4 stuff; uniform float size; varying vec4 v_stuff; varying vec3 v_spot, v_side;',
+      ),
+      after('begin_vertex', 'v_stuff = stuff; v_spot = position * size; v_side = normal;'),
+    ]);
+    edit('fragmentShader', [
+      after('common', relief),
+      after(
+        'color_fragment',
+        `int kind = int(v_stuff.x);
+        vec4 finish = finishes[kind];
+        vec3 bumps = relief(kind);
+        diffuseColor.rgb *= max(0., 1. + 2. * finish.y * bumps.z);`,
+      ),
+      after(
+        'normal_fragment_maps',
+        `{
+          vec3 dx = -dFdx(vViewPosition), dy = -dFdy(vViewPosition);
+          vec3 r1 = cross(dy, normal), r2 = cross(normal, dx);
+          float det = dot(dx, r1) * faceDirection;
+          vec2 up = rise(finish, bumps);
+          normal = normalize(abs(det) * normal - sign(det) * (up.x * r1 + up.y * r2));
+        }`,
+      ),
+      ...own,
+    ]);
+  };
+  material.customProgramCacheKey = () => String(own);
+  return material;
+}
+
+// How many times a swatch goes around a part and along it. Stitches and strands meet
+// at the back, so there is a whole number of them.
+function wrap({ type, stuff, wide, side: long }, size) {
+  if (type === 'slab') return [size / span, size / span];
+  const girth = wide * tau;
+  if (stuff === 'cord') return [1, (3 * long) / (8 * girth)];
+  return [Math.max(3, Math.round((16 * girth * size) / span)) / 16, (long * size) / span];
+}
+
+// Something flat, all of it of the same stuff.
+function cut(geometry, stuff, from) {
+  const { count } = geometry.attributes.position;
+  const data = Float32Array.from({ length: 4 * count }, (_, i) => (i % 4 ? 0 : kinds.indexOf(stuff) + from));
+  return geometry.setAttribute('stuff', new T.BufferAttribute(data, 4));
+}
+
+// ---- shapes ----
 
 function shrink(picture, n) {
   const small = document.createElement('canvas');
@@ -14,13 +132,13 @@ function shrink(picture, n) {
   return small;
 }
 
-function sculpt(creature, width) {
+function sculpt(creature, width, size) {
   const position = [],
     normal = [],
     uv = [],
     color = [],
     bone = [],
-    gloss = [],
+    stuff = [],
     index = [];
   const { joints, parts } = creature;
 
@@ -29,8 +147,7 @@ function sculpt(creature, width) {
   let high = 16;
   for (const part of parts) {
     if (!part.paint.length) continue;
-    const round = Math.max(...part.profile.map(([r]) => r)) * tau;
-    const h = Math.round(clamp((width * part.side) / round, width / 8, width));
+    const h = Math.round(clamp((width * part.side) / (part.wide * tau), width / 8, width));
     strips.set(part, [high, h]);
     high += h + 8;
   }
@@ -59,8 +176,14 @@ function sculpt(creature, width) {
     if (part.only === 'flat') continue;
     const id = joints.indexOf(part.j),
       strip = strips.get(part);
+    const made = part.plain || part.gloss ? 'bare' : part.stuff,
+      kind = kinds.indexOf(made) + 0.05 + 0.9 * part.from;
+    const [around, along] = made === 'bare' ? [0, 0] : wrap(part, size);
+    // Wood only has to know which way the board lies.
+    const board = made === 'wood' ? Number(Boolean(part.lie)) : null;
     const tint = colour.set(strip ? '#ffffff' : part.ink).toArray();
     const [px, py, pz] = part.type === 'tube' ? [0, 0, 0] : part.p;
+    const { r } = part;
 
     const vertex = (x, y, z, nx, ny, nz, u = 0, v = 0) => {
       const size = Math.hypot(nx, ny, nz) || 1;
@@ -71,7 +194,7 @@ function sculpt(creature, width) {
       );
       color.push(...tint);
       bone.push(id, 0, 0, 0);
-      gloss.push(part.gloss ?? 0);
+      stuff.push(kind, board ?? around * u, along * v, part.gloss ?? 0);
       return position.length / 3 - 1;
     };
     // Triangles face the way their normals point, whichever way they were listed.
@@ -95,7 +218,6 @@ function sculpt(creature, width) {
           tri(a + 1, b + 1, b);
         }
     };
-    const { r } = part;
     // Enough sides to look round: the error grows with the size and falls with their square.
     const fine = (size, most) => Math.round(clamp(3.6 * Math.sqrt(size * width), 10, most));
 
@@ -117,7 +239,7 @@ function sculpt(creature, width) {
     if (part.type === 'turned') {
       const { profile, deep } = part,
         last = profile.length - 1;
-      sheet(fine(Math.max(...profile.map(([x]) => x)), 64), last, (u, v) => {
+      sheet(fine(part.wide, 64), last, (u, v) => {
         const a = (u - 0.5) * tau,
           i = Math.round(v * last);
         const [radius, y] = profile[i],
@@ -151,7 +273,7 @@ function sculpt(creature, width) {
         const a = (u - 0.5) * tau * part.up,
           b = (v * Math.PI) / 2;
         const d = [Math.cos(b) * Math.sin(a), Math.sin(b) * part.up, Math.cos(b) * Math.cos(a)];
-        return [...d.map((x) => x * r), ...d];
+        return [...d.map((x) => x * r), ...d, u, v];
       });
 
     if (part.type === 'slab') {
@@ -187,11 +309,20 @@ function sculpt(creature, width) {
         const [s, face] = rims[Math.round(v * (rims.length - 1))];
         const inset = room * (1 - Math.cos(s));
         const z = face * (thick / 2 - soft + soft * Math.sin(s));
-        return [x - nx * inset, y - ny * inset, z, nx * Math.cos(s), ny * Math.cos(s), face * Math.sin(s)];
+        return [
+          x - nx * inset,
+          y - ny * inset,
+          z,
+          nx * Math.cos(s),
+          ny * Math.cos(s),
+          face * Math.sin(s),
+          x,
+          y,
+        ];
       });
       const start = position.length / 3 - (n + 1) * rims.length;
       for (const face of [1, -1]) {
-        const middle = vertex(mx, my, (face * thick) / 2, 0, 0, face);
+        const middle = vertex(mx, my, (face * thick) / 2, 0, 0, face, mx, my);
         const edge = face > 0 ? start : start + (n + 1) * (rims.length - 1);
         for (let i = 0; i < n; i++) tri(middle, edge + i, edge + i + 1);
       }
@@ -225,7 +356,7 @@ function sculpt(creature, width) {
           .multiplyScalar(Math.cos(a) * wide)
           .addScaledVector(b, Math.sin(a) * wide)
           .addScaledVector(t, along);
-        return [...line[i].map((x, k) => x + r * n.getComponent(k)), n.x, n.y, n.z];
+        return [...line[i].map((x, k) => x + r * n.getComponent(k)), n.x, n.y, n.z, u, i / last];
       });
     }
   }
@@ -237,7 +368,7 @@ function sculpt(creature, width) {
   set('normal', normal, 3);
   set('uv', uv, 2);
   set('color', color, 3);
-  set('gloss', gloss, 1);
+  set('stuff', stuff, 4);
   set('skinIndex', bone, 4, Uint16Array);
   const weight = new Float32Array(bone.length);
   for (let i = 0; i < weight.length; i += 4) weight[i] = 1;
@@ -264,7 +395,7 @@ function niches({ tiles, inks, w, h, unit }) {
   const position = [],
     normal = [],
     color = [],
-    sky = [],
+    stuff = [],
     index = [];
   const front = new T.Shape(
     [
@@ -296,7 +427,7 @@ function niches({ tiles, inks, w, h, unit }) {
       position.push(px, py, pz);
       normal.push(nx, ny, nz);
       color.push(...tint);
-      sky.push(Math.min(1, (open * wide * tall) / (49 * Math.PI)));
+      stuff.push(kinds.indexOf('plaster') + 0.5, 0, 0, Math.min(1, (open * wide * tall) / (49 * Math.PI)));
       return position.length / 3 - 1;
     };
     const depths = [0, 0.04, 0.1, 0.2, 0.34, 0.5, 0.7, 0.85, 0.95, 1].map((t) => -t * deep);
@@ -328,14 +459,14 @@ function niches({ tiles, inks, w, h, unit }) {
   set('position', position, 3);
   set('normal', normal, 3);
   set('color', color, 3);
-  set('sky', sky, 1);
+  set('stuff', stuff, 4);
   geometry.setIndex(index);
-  const face = new T.ShapeGeometry(front);
+  const face = cut(new T.ShapeGeometry(front), 'plaster', 0.5);
   return { geometry, face, ink: inks.frame };
 }
 
 // The doors are painted by the other hand, all of them on one picture.
-function doors({ tiles, w, h, unit }) {
+function doors({ tiles, w, h, unit }, swatches) {
   const picture = document.createElement('canvas');
   const k = Math.min(2 * unit, 2048 / Math.max(w / unit, h / unit));
   picture.width = Math.ceil((w / unit) * k);
@@ -346,38 +477,47 @@ function doors({ tiles, w, h, unit }) {
   const map = new T.CanvasTexture(picture);
   map.colorSpace = T.SRGBColorSpace;
   map.anisotropy = 4;
-  const material = new T.MeshStandardMaterial({ map, roughness: 0.8, side: T.DoubleSide });
-  return tiles.map((tile) => {
+  const material = dress(new T.MeshStandardMaterial({ map, side: T.DoubleSide }), swatches, 1, shine);
+  return tiles.map((tile, i) => {
     const edge = tile.hinge < 0 ? tile.left : tile.right;
     const geometry = new T.ShapeGeometry(new T.Shape(tile.outline.map((p) => new T.Vector2(...p))));
     const { position, uv } = geometry.attributes;
     for (let i = 0; i < position.count; i++)
       uv.setXY(i, (position.getX(i) * unit) / w, 1 + (position.getY(i) * unit) / h);
     geometry.translate(-edge, 0, 0);
-    const mesh = new T.Mesh(geometry, material);
+    const mesh = new T.Mesh(cut(geometry, 'wood', 0.05 + ((i * 0.618) % 0.9)), material);
     mesh.position.set(edge, 0, 0.004);
     return { mesh, tile };
   });
 }
 
-const patch = (material, head, body) => {
-  material.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader
-      .replace(
-        '#include <common>',
-        '#include <common>\nattribute float ' + head + '; varying float v_' + head + ';',
-      )
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nv_' + head + ' = ' + head + ';');
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float v_' + head + ';')
-      .replace(...body);
-  };
-  material.customProgramCacheKey = () => head;
-  return material;
-};
+// What the shiny ones reflect: a room in the dark with one window, high on the left.
+function room(renderer) {
+  const scene = new T.Scene(),
+    pane = new T.PlaneGeometry(1, 1);
+  scene.background = new T.Color('#5b4a86').multiplyScalar(0.42);
+  for (const [ink, power, w, h, ...at] of [
+    ['#fff6e8', 5.6, 4, 4.4, -3.4, 4.6, 3.4],
+    ['#d3d6ff', 1.3, 3, 7, 5.5, 0.5, 2],
+    ['#d3d6ff', 0.5, 9, 5, 0, 1.5, 7],
+  ]) {
+    const mesh = new T.Mesh(pane, new T.MeshBasicMaterial({ side: T.DoubleSide }));
+    mesh.material.color.set(ink).multiplyScalar(power);
+    mesh.position.set(...at);
+    mesh.scale.set(w, h, 1);
+    mesh.lookAt(0, 0, 0);
+    scene.add(mesh);
+  }
+  const maker = new T.PMREMGenerator(renderer);
+  const { texture } = maker.fromScene(scene, 0.01);
+  maker.dispose();
+  return texture;
+}
 
 export function create(canvas) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true });
+  // An older one would only paint it black.
+  if (!renderer.capabilities.isWebGL2) throw new Error('The solid hand needs WebGL 2');
   renderer.toneMapping = T.NoToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
@@ -389,18 +529,21 @@ export function create(canvas) {
   sun.castShadow = true;
   sun.shadow.normalBias = 0.012;
   sun.shadow.bias = -0.0006;
-  // The sky is in front of the cabinet, not above it.
-  const sky = new T.HemisphereLight('#d3d6ff', '#5b4a86', 1.7);
-  sky.position.set(0, 0.45, 1);
-  scene.add(sun, sun.target, sky, cast);
+  const furnish = () => (scene.environment = room(renderer));
+  furnish();
+  // A phone may take the graphics away for a while, and the room goes with them.
+  canvas.addEventListener('webglcontextrestored', furnish);
+  scene.add(sun, sun.target, cast);
 
-  const wall = patch(
+  const swatches = emboss();
+  const wall = dress(
     new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, shadowSide: T.DoubleSide }),
-    'sky',
-    ['#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= .5 + .9 * v_sky;'],
+    swatches,
+    1,
+    [['aomap_fragment', 'reflectedLight.indirectDiffuse *= .5 + .9 * v_stuff.w;']],
   );
-  // The front is the same flat colour as the paper, and it stops the sun.
-  const frame = new T.MeshBasicMaterial({ shadowSide: T.DoubleSide });
+  // The front is a page, so the sun does not light it, but it does cast a shadow.
+  const frame = dress(new T.MeshBasicMaterial({ shadowSide: T.DoubleSide }), swatches, 1);
   let contents = [],
     big;
 
@@ -421,6 +564,8 @@ export function create(canvas) {
       mesh.material.dispose();
     }
     contents = [];
+    sun.shadow.map?.dispose();
+    sun.shadow.map = null;
   }
 
   return {
@@ -433,7 +578,7 @@ export function create(canvas) {
       const { geometry, face, ink } = niches(cabinet);
       frame.color.set(ink);
       for (const mesh of [new T.Mesh(geometry, wall), new T.Mesh(face, frame)]) put({ mesh });
-      for (const { mesh, tile } of doors(cabinet)) put({ mesh, tile, door: true });
+      for (const { mesh, tile } of doors(cabinet, swatches)) put({ mesh, tile, door: true });
       big = 420 / (renderer.getPixelRatio() * cabinet.unit);
       const w = cabinet.w / cabinet.unit,
         h = cabinet.h / cabinet.unit;
@@ -454,18 +599,17 @@ export function create(canvas) {
         Math.ceil(4 * across * cabinet.unit * renderer.getPixelRatio()),
       );
       sun.shadow.mapSize.set(most, Math.round((most * up) / across));
-      sun.shadow.map?.dispose();
-      sun.shadow.map = null;
       sun.shadow.camera.updateProjectionMatrix();
       sun.target.position.set(w / 2, -h / 2, 0);
     },
     add(tile) {
-      const { creature, w, h } = tile;
-      const { geometry, map } = sculpt(creature, Math.min(w, h) > big ? 1024 : 512);
-      const material = patch(
-        new T.MeshStandardMaterial({ map, vertexColors: true, roughness: 0.55, side: T.DoubleSide }),
-        'gloss',
-        ['#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, .16, v_gloss);'],
+      const { creature, w, h, scale } = tile;
+      const { geometry, map } = sculpt(creature, Math.min(w, h) > big ? 1024 : 512, scale);
+      const material = dress(
+        new T.MeshStandardMaterial({ map, vertexColors: true, side: T.DoubleSide }),
+        swatches,
+        scale,
+        shine,
       );
       const mesh = new T.SkinnedMesh(geometry, material);
       const skeleton = new T.Skeleton(creature.joints.map(() => new T.Bone()));
@@ -482,10 +626,9 @@ export function create(canvas) {
       mesh.bind(skeleton, new T.Matrix4());
       put({ mesh, tile });
     },
-    dispose() {
+    rest() {
       clear();
-      renderer.dispose();
-      renderer.forceContextLoss();
+      renderer.setSize(1, 1, false);
     },
     draw(cabinet) {
       for (const { mesh, tile, door } of contents) {

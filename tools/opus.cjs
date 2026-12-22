@@ -4,6 +4,13 @@ const assert = require('node:assert/strict');
 async function checkCasts() {
   const { build } = await import('../src/opus/cabinet.js');
   const { place, touch } = await import('../src/opus/kit.js');
+  const { names, side, swatch } = await import('../src/opus/stuff.js');
+  for (const name of names) {
+    const { relief, mean } = swatch(name);
+    assert.ok(relief.length === side ** 2 && relief.every(Number.isFinite), 'Holes in the ' + name);
+    const rough = Math.sqrt(relief.reduce((sum, x) => sum + (x - mean) ** 2, 0) / relief.length);
+    assert.ok(rough > 0.04, 'Nothing to touch ' + name);
+  }
   const seen = new Set();
   for (let seed = 1; seed <= 60; seed++) {
     const [w, h] = [
@@ -50,6 +57,12 @@ async function checkCasts() {
         }
       }
     }
+    const stuffs = new Set(tiles.flatMap(({ creature }) => creature.parts.map(({ stuff }) => stuff)));
+    assert.ok(stuffs.size > 3, 'All of them are made of the same');
+    assert.deepEqual(
+      [...stuffs].filter((name) => name !== 'bare' && !names.includes(name)),
+      [],
+    );
     const cast = tiles.map(({ creature }) => creature.plan);
     assert.equal(cast.filter((plan) => plan === 'mop').length, 1, 'One of them has hair, and only one');
     assert.equal(new Set(cast).size, cast.length, 'Cast twice');
@@ -124,10 +137,54 @@ async function checkTricks() {
   assert.equal(tile.creature.life.q, -1, 'It never stops');
 }
 
+// The flat hand prints its texture with WebGL. Without it there is less of everything,
+// but everybody is still there.
+async function checkPress(p) {
+  const [drawn, printed] = await p.evaluate(async () => {
+    const { build } = await import('./src/opus/cabinet.js');
+    const { create } = await import('./src/opus/flat.js');
+    const page = () => {
+      const canvas = document.createElement('canvas'),
+        cabinet = build(600, 400, 5),
+        hand = create(canvas);
+      for (const tile of cabinet.tiles) {
+        tile.door = 0;
+        tile.creature.settle();
+      }
+      hand.size(600, 400, 1);
+      hand.load(cabinet);
+      hand.draw(cabinet);
+      return canvas.getContext('2d').getImageData(0, 0, 600, 400).data;
+    };
+    // How much of the page is not the same.
+    const apart = (a, b) => {
+      let n = 0;
+      for (let i = 0; i < a.length; i += 4)
+        if ([0, 1, 2].some((k) => Math.abs(a[i + k] - b[(i + k) % b.length]) > 9)) n++;
+      return (4 * n) / a.length;
+    };
+    const { random } = Math,
+      { getContext } = HTMLCanvasElement.prototype;
+    // Every speck is the same, so only the texture can make a difference.
+    Math.random = () => 0.5;
+    const texture = page();
+    HTMLCanvasElement.prototype.getContext = function (type, ...more) {
+      return type.startsWith('webgl') ? null : getContext.call(this, type, ...more);
+    };
+    const plain = page();
+    HTMLCanvasElement.prototype.getContext = getContext;
+    Math.random = random;
+    return [apart(plain, plain.slice(0, 4)), apart(texture, plain)];
+  });
+  assert.ok(drawn > 0.6, 'Nobody without WebGL');
+  assert.ok(printed > 0.1, 'Nothing was printed');
+}
+
 module.exports = async (p, url) => {
   await checkCasts();
   await checkTricks();
   await p.goto(url + '#2d/opus-5.6');
+  await checkPress(p);
 
   // Both hands are ready, and only one of them shows.
   await p.waitForFunction(() => document.querySelectorAll('.surface canvas').length === 2);
@@ -149,6 +206,7 @@ module.exports = async (p, url) => {
       );
     });
   await settled();
+  assert.ok(await p.isHidden('#deal'), 'R is enough');
 
   // Hold and a lens opens onto the other dimension. Let go and it closes.
   await p.mouse.move(400, 300);
@@ -176,10 +234,28 @@ module.exports = async (p, url) => {
     return all[before].style.visibility === 'hidden' && !all[1 - before].style.clipPath;
   }, before);
   assert.ok((await layers()).every((layer) => layer.ariaLabel === ariaLabel));
+  const another = (old) =>
+    p.waitForFunction(
+      (old) => [...document.querySelectorAll('.surface canvas')].some((c) => c.ariaLabel !== old),
+      old,
+    );
   await p.keyboard.press('r');
   await p.setViewportSize({ width: 390, height: 844 });
-  await p.waitForFunction(
-    (old) => [...document.querySelectorAll('.surface canvas')].some((c) => c.ariaLabel !== old),
-    ariaLabel,
-  );
+  await another(ariaLabel);
+
+  // When it is this narrow there is a button too, and the hint leaves room for it.
+  await settled();
+  const [now] = await layers();
+  await p.click('#deal');
+  await another(now.ariaLabel);
+  for (const width of [390, 320]) {
+    await p.setViewportSize({ width, height: 640 });
+    const [hint, deal] = await p.evaluate(() => {
+      const hint = document.querySelector('.hint');
+      hint.textContent = 'Tap somebody. Hold to see them in 3D.';
+      hint.hidden = false;
+      return [hint, document.getElementById('deal')].map((el) => el.getBoundingClientRect().toJSON());
+    });
+    assert.ok(hint.left >= 0 && hint.right < deal.left && hint.bottom < 640, 'The hint is in the way');
+  }
 };

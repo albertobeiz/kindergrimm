@@ -31,7 +31,7 @@ async function studio(p, url) {
       await p
         .locator('button,a')
         .evaluateAll((all) => all.map((n) => n.id || n.dataset.dim || n.dataset.model || n.className)),
-      ['brand', 'model', ...Object.keys(names), '2d', '3d', 'expand'],
+      ['brand', 'model', ...Object.keys(names), '2d', '3d', 'expand', 'deal'],
     );
     assert.ok(
       await p.evaluate(() => {
@@ -89,6 +89,9 @@ async function studio(p, url) {
       await p.setViewportSize({ width, height });
       await p.goto(url + '#2d/' + model);
       await ready('2d', model);
+      assert.ok(await p.isVisible('#deal'), 'There is no R to press');
+      const { x, y, width: w, height: h } = await p.locator('#deal').boundingBox();
+      assert.ok(w >= 44 && h >= 44 && x + w < width && y + h < height, 'Out of reach');
     }
   // Links from before there was a choice of model.
   for (const [hash, dim] of [
@@ -103,13 +106,14 @@ async function studio(p, url) {
   assert.deepEqual(failed, []);
 }
 
-// Each part has a browser of its own, and they all run at once.
+// Each part has a browser of its own, and they all run at once. Opus is checked with a
+// mouse and the rest with a finger.
 (async () => {
   const parts = { studio, astra: require('./astra.cjs'), opus: require('./opus.cjs') };
   await Promise.all(
     Object.entries(parts).map(async ([name, run]) => {
       const start = Date.now();
-      await session(run);
+      await session(run, name !== 'opus');
       console.log('DrawAI ' + name + ' OK', ((Date.now() - start) / 1000).toFixed(1) + ' s');
     }),
   );

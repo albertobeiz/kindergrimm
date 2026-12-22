@@ -4,7 +4,7 @@ import { icon } from './icons.js';
 // folder whose view opens on an element and answers to show(dim), deal() and close().
 const models = {
   'astra-6.3': { name: 'Astra 6.3', note: 'Graphite and felt', load: () => import('./astra/view.js') },
-  'opus-5.6': { name: 'Opus 5.6', note: 'Flat ink and sunlight', load: () => import('./opus/view.js') },
+  'opus-5.6': { name: 'Opus 5.6', note: 'Ink, wood and clay', load: () => import('./opus/view.js') },
 };
 const [first] = Object.keys(models);
 
@@ -19,6 +19,17 @@ function toggleFull(full) {
   $('expand').setAttribute('aria-label', $('expand').title);
 }
 $('expand').onclick = () => toggleFull(!app.classList.contains('expanded'));
+
+// Everybody out and another cast in, whichever model is on.
+function deal() {
+  view?.deal();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  $('deal').firstElementChild.animate(
+    { rotate: ['0deg', '360deg'] },
+    { duration: 700, easing: 'cubic-bezier(0.3, 0, 0.2, 1)' },
+  );
+}
+$('deal').onclick = deal;
 
 function say(text = '') {
   $('feedback').textContent = text;
@@ -66,7 +77,7 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') toggleFull(false);
   if (e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
   const key = e.key.toLowerCase();
-  if (key === 'r') view?.deal();
+  if (key === 'r') deal();
   if (key === 'm') {
     const ids = Object.keys(models);
     location.hash = dim + '/' + ids[(ids.indexOf(model) + 1) % ids.length];

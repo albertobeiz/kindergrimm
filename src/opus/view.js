@@ -6,6 +6,9 @@ import { awake, doors } from './life.js';
 // be seen through the other: hold anywhere and a lens opens onto the other dimension.
 const hands = { '2d': () => import('./flat.js'), '3d': () => import('./solid.js') };
 const other = { '2d': '3d', '3d': '2d' };
+// They are put away while another model is on, but never thrown out: Safari lends very few
+// WebGL contexts and takes its time to have them back.
+const kept = {};
 const quiet = matchMedia('(prefers-reduced-motion: reduce)');
 let told = false;
 
@@ -28,11 +31,13 @@ export function open(host) {
   async function layer(name) {
     const { create } = await hands[name]();
     if (gone || layers[name]) return;
-    const canvas = document.createElement('canvas');
-    canvas.setAttribute('role', 'img');
-    const hand = create(canvas);
-    host.prepend(canvas);
-    layers[name] = { canvas, hand, cabinet: null, queue: [] };
+    if (!kept[name]) {
+      const canvas = document.createElement('canvas');
+      canvas.setAttribute('role', 'img');
+      kept[name] = { canvas, hand: create(canvas) };
+    }
+    host.prepend(kept[name].canvas);
+    layers[name] = { ...kept[name], cabinet: null, queue: [] };
   }
 
   function prepare(name, most = Infinity) {
@@ -263,7 +268,7 @@ export function open(host) {
       cancelAnimationFrame(frame);
       clearTimeout(resize);
       watch.disconnect();
-      for (const l of Object.values(layers)) l?.hand.dispose();
+      for (const l of Object.values(layers)) l?.hand.rest();
     },
   };
 }

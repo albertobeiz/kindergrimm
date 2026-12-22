@@ -145,4 +145,13 @@ module.exports = async (p, url) => {
   await p.waitForSelector('.surface canvas');
   await checkCharacters(p);
   await checkSculptures(p);
+
+  // The button deals another cast, and it starts on a clean page.
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.evaluate(() => {
+    const surface = document.querySelector('.surface');
+    new MutationObserver(() => (window.dealt = true)).observe(surface, { childList: true });
+  });
+  await p.tap('#deal');
+  await p.waitForFunction(() => window.dealt && document.querySelector('.surface canvas'));
 };

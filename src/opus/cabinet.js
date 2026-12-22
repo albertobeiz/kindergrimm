@@ -62,10 +62,12 @@ function paints(rng, { flats, dark, night }, wall) {
 }
 
 export function grow(kind, plan, seed, wall, palette, room) {
-  const { make, ...plans } = creatures[kind][plan];
+  const { make, stuff, ...plans } = creatures[kind][plan];
   const rng = makeRng(seed),
     live = [];
-  const k = Object.assign(kit(rng, paints(rng, palette, wall)), room, { live: (f) => live.push(f) });
+  const k = Object.assign(kit(rng, paints(rng, palette, wall), rng.pick([].concat(stuff))), room, {
+    live: (f) => live.push(f),
+  });
   const pose = make(k);
   // t is its own clock and q is how far it is into its trick, or -1.
   const life = { t: rng.r(0, 20), q: -1, x: 0, y: 0, sway: 0, joy: 0, tilt: 0, blink: 0 };

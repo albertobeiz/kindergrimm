@@ -87,7 +87,7 @@ export function resample(points, n, closed = false) {
   });
 }
 
-const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+export const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
 export const blend = (a, b, t) => {
   const from = hex(a),
     to = hex(b);
@@ -269,7 +269,11 @@ const semicircle = Array.from({ length: 25 }, (_, i) => {
   return [Math.cos(a), Math.sin(a)];
 });
 
-export function kit(rng, inks) {
+export function kit(rng, inks, stuff) {
+  // What the next parts are made of, and where the first one is cut from.
+  const wear = (next) => (stuff = next);
+  const start = rng.r(0, 1);
+
   const joints = [],
     parts = [],
     eyes = [];
@@ -285,8 +289,10 @@ export function kit(rng, inks) {
     root = joint(stand);
 
   function add(part, more) {
-    // The key nudges a part to the front or back of the flat drawing.
-    parts.push(Object.assign(part, { paint: [], key: 0 }, more));
+    // The key nudges a part to the front or back of the flat drawing. Each part is
+    // cut from another place of its stuff.
+    const from = (start + parts.length * 0.618) % 1;
+    parts.push(Object.assign(part, { paint: [], key: 0, stuff, from }, more));
     return part;
   }
 
@@ -294,7 +300,10 @@ export function kit(rng, inks) {
   function ball(j, p, r, ink, more) {
     const [rx, ry, rz] = Array.isArray(r) ? r : [r, r, r];
     const profile = semicircle.map(([a, b]) => [a * rx, b * ry]);
-    return add({ type: 'ball', j, p, r: [rx, ry, rz], corner: 2, ink, profile, side: ry * Math.PI }, more);
+    return add(
+      { type: 'ball', j, p, r: [rx, ry, rz], corner: 2, ink, profile, wide: rx, side: ry * Math.PI },
+      more,
+    );
   }
   const box = (j, p, r, ink, more) => ball(j, p, r, ink, { corner: 7, ...more });
 
@@ -312,21 +321,33 @@ export function kit(rng, inks) {
       if (i > 1 && angle < turn - 0.02) convex = false;
       turn = angle;
     }
-    return add({ type: 'turned', j, p, profile, side, deep, convex, ink }, more);
+    const wide = Math.max(...profile.map(([r]) => r));
+    return add({ type: 'turned', j, p, profile, wide, side, deep, convex, ink }, more);
   }
 
   // A board cut to an outline, with soft edges.
   function slab(j, p, corners, ink, { thick = 0.05, ...more } = {}) {
-    return add({ type: 'slab', j, p, outline: resample(poly(corners), 56, true), thick, ink }, more);
+    const outline = resample(poly(corners), 56, true);
+    const [wide, high] = [0, 1].map((i) => {
+      const at = outline.map((q) => q[i]);
+      return Math.max(...at) - Math.min(...at);
+    });
+    // The grain runs along a board.
+    return add({ type: 'slab', j, p, outline, thick, ink, lie: wide > high }, more);
   }
 
   function tube(j, points, r, ink, { n = 20, ...more } = {}) {
     const line = points.length > 2 ? curve(points, n) : points;
-    return add({ type: 'tube', j, p: line[line.length >> 1], line, r, ink }, more);
+    const side = line.reduce(
+      (sum, q, i) => sum + (i && Math.hypot(...q.map((x, k) => x - line[i - 1][k]))),
+      0,
+    );
+    return add({ type: 'tube', j, p: line[line.length >> 1], line, r, wide: r, side, ink }, more);
   }
 
   // Half a shell, hinged across the eye.
-  const lid = (j, r, ink, up) => add({ type: 'lid', j, p: [0, 0, 0], r, up, ink }, { key: r * 1.5 });
+  const lid = (j, r, ink, up) =>
+    add({ type: 'lid', j, p: [0, 0, 0], r, wide: r, side: (r * Math.PI) / 2, up, ink }, { key: r * 1.5 });
 
   // A round patch of a ball, as wide as an angle.
   const cap = (j, r, wide, ink, key) =>
@@ -396,6 +417,7 @@ export function kit(rng, inks) {
     parts,
     eyes,
     joint,
+    wear,
     ball,
     box,
     turned,

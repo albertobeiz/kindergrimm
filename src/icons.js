@@ -5,6 +5,7 @@ const paths = {
   down: 'M6 9l6 6 6-6',
   check: 'M5 12l5 5 9-10',
   collapse: 'M4 9h5V4m11 5h-5V4M9 20v-5H4m11 5v-5h5',
+  refresh: 'M4 11a8 8 0 0 1 14.9-3.6M20 3.5v4.7h-4.7 M20 13a8 8 0 0 1-14.9 3.6M4 20.5v-4.7h4.7',
 };
 export function icon(name) {
   return (
