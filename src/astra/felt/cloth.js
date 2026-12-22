@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { mulberry32 } from '../rng.js';
+import { mulberry32 } from '../../rng.js';
 
 const tau = Math.PI * 2;
 const white = new T.Color('#fff5d9');

@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { mulberry32 } from '../rng.js';
+import { mulberry32 } from '../../rng.js';
 
 // Each lock follows a curved guide. The tapered ribbons face the viewer,
 // but their roots and tips stay in model space as the animal turns.

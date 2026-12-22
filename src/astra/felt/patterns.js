@@ -1,4 +1,4 @@
-import { makeRng } from '../rng.js';
+import { makeRng } from '../../rng.js';
 
 const fields = ['body', 'eyes', 'mouth', 'extras', 'color', 'finish', 'nature', 'fur'];
 

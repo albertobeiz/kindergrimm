@@ -90,11 +90,62 @@ header {
     800 24px Bricolage,
     sans-serif;
   letter-spacing: -1.1px;
-  margin-right: auto;
 }
 .brand img {
   width: 39px;
   height: auto;
+}
+#model {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 36px;
+  margin-right: auto;
+  padding: 0 9px 0 13px;
+  border-radius: 18px;
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: -0.24px;
+  white-space: nowrap;
+}
+#model .icon {
+  width: 16px;
+  height: 16px;
+  color: #686157;
+}
+#models {
+  position: fixed;
+  inset: auto;
+  top: calc(var(--header) - 6px);
+  width: 252px;
+  margin: 0;
+  padding: 5px;
+  border: 1px solid var(--stroke);
+  border-radius: 17px;
+  background: var(--white);
+  color: var(--ink);
+  box-shadow: 0 12px 34px #25190826;
+}
+#models a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px 9px 10px;
+  border-radius: 12px;
+  font-weight: 600;
+  font-size: 15px;
+  line-height: 1.3;
+  letter-spacing: -0.24px;
+}
+#models small {
+  display: block;
+  font-weight: 450;
+  font-size: 13px;
+  letter-spacing: 0;
+  color: #686157;
+}
+#models a:not([aria-current]) .icon {
+  visibility: hidden;
 }
 #dimension {
   gap: 3px;
@@ -123,7 +174,22 @@ header {
   overflow: hidden;
   background: #f8f6ef;
 }
-#stage:before {
+.surface {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.surface canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* Astra draws on paper. */
+[data-model='astra-6.3'] .surface:before {
   content: '';
   position: absolute;
   inset: 0;
@@ -131,27 +197,31 @@ header {
   opacity: 0.54;
   pointer-events: none;
 }
-[data-dimension='3d'] #stage {
+[data-model='astra-6.3'][data-dimension='3d'] .surface {
   background: radial-gradient(ellipse at 49% 34%, #e5d7c1, #c0ae97 91%);
+  cursor: pointer;
 }
-[data-dimension='3d'] #stage:before {
+[data-model='astra-6.3'][data-dimension='3d'] .surface:before {
   opacity: 0.42;
   mix-blend-mode: soft-light;
 }
-#surface {
-  position: absolute;
-  inset: 0;
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-}
-[data-dimension='3d'] #surface {
+/* Opus holds a lens over the other dimension. */
+[data-model='opus-5.6'] .surface {
   cursor: pointer;
 }
-#surface canvas {
-  width: 100%;
-  height: 100%;
-  display: block;
+.rim {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 4px var(--white),
+    0 6px 30px 4px #140d3a59;
+  pointer-events: none;
+}
+.hint {
+  z-index: 3;
 }
 #expand {
   flex: none;
@@ -163,7 +233,8 @@ header {
     0 1px 4px #2519081f,
     0 0 0 1px #46341e12;
 }
-#feedback {
+#feedback,
+.hint {
   position: absolute;
   left: 50%;
   bottom: 50%;
@@ -177,6 +248,10 @@ header {
   background: var(--white);
   padding: 8px 16px;
   border-radius: 16px;
+}
+.hint {
+  bottom: 22px;
+  box-shadow: 0 4px 18px #140d3a33;
 }
 .expanded #stage {
   position: fixed;
@@ -197,6 +272,10 @@ header {
   #dimension a:not([aria-current]):hover {
     color: var(--ink);
     background: #fff9;
+  }
+  #model:hover,
+  #models a:hover {
+    background: #eeeae2;
   }
   #expand:hover {
     opacity: 1;
@@ -222,6 +301,20 @@ header {
   #expand {
     width: 36px;
     height: 36px;
+  }
+}
+@media (max-width: 480px) {
+  header {
+    gap: 7px;
+  }
+  .brand span {
+    display: none;
+  }
+  .brand img {
+    width: 33px;
+  }
+  #model {
+    padding: 0 7px 0 9px;
   }
 }
 @media (max-width: 380px) {

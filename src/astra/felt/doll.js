@@ -5,7 +5,7 @@ import { grow } from './fur.js';
 import { design } from './patterns.js';
 import { face, sockets } from './face.js';
 import { silhouette, ornaments } from './details.js';
-import { makeRng } from '../rng.js';
+import { makeRng } from '../../rng.js';
 
 const brass = '#e3ad53',
   dark = '#36202a',

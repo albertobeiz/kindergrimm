@@ -17,5 +17,14 @@ export function makeRng(seed) {
     ri: (a, b) => Math.floor(a + f() * (b - a + 1)),
     pick: arr => arr[Math.floor(f() * arr.length)],
     chance: p => f() < p,
+    // Fisher-Yates, on a copy.
+    shuffle: arr => {
+      const out = [...arr];
+      for (let i = out.length - 1; i > 0; i--) {
+        const j = Math.floor(f() * (i + 1));
+        [out[i], out[j]] = [out[j], out[i]];
+      }
+      return out;
+    },
   };
 }

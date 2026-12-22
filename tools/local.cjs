@@ -13,13 +13,18 @@ async function routeStudio(page) {
   });
 }
 
+// A Mac lends its graphics card. Anywhere else 3D is drawn in software, which is slow.
+const gpu =
+  process.platform === 'darwin'
+    ? ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist']
+    : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
+
 async function session(run) {
-  const apple = process.argv.includes('--webkit');
-  const browser = await (apple ? webkit : chromium).launch(
-    apple ? {} : { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] },
-  );
+  const browser = await (process.argv.includes('--webkit')
+    ? webkit.launch()
+    : chromium.launch({ args: gpu }));
   try {
-    const page = await browser.newPage({ viewport: { width: 1380, height: 840 }, hasTouch: true });
+    const page = await browser.newPage({ viewport: { width: 900, height: 580 }, hasTouch: true });
     const errors = [];
     page.on('pageerror', (e) => {
       errors.push(e);
@@ -29,11 +34,11 @@ async function session(run) {
       if (m.type() === 'error') console.error(m.text());
     });
     await routeStudio(page);
-    await run(page, 'http://drawai.invalid/', errors);
+    page.setDefaultTimeout(25000);
+    await run(page, process.env.DRAWAI_URL || 'http://drawai.invalid/');
     if (errors.length) throw errors[0];
   } finally {
     await browser.close();
   }
 }
 module.exports = session;
-module.exports.routeStudio = routeStudio;

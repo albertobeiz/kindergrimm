@@ -1,12 +1,23 @@
 import { duet, ripple } from './felt/movement.js';
 import { recipe, randomSeed, species } from './models.js';
 
-const surface = document.querySelector('#surface');
-const feedback = document.querySelector('#feedback');
+// The graphite hand is a set of classic scripts that share globals, in this order.
+await Promise.all(
+  ['sketch', 'pencil', 'faces', 'life', 'oddities', 'characters'].map((name) => {
+    const script = document.createElement('script');
+    script.src = new URL(name + '.js', import.meta.url);
+    script.async = false;
+    document.head.append(script);
+    return new Promise((done, fail) => Object.assign(script, { onload: done, onerror: fail }));
+  }),
+);
+const paper = 'url(' + Pencil.paper.toDataURL('image/jpeg', 0.84) + ')';
+
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const cache = {};
 const pointer = { x: 0, y: 0, until: 0 };
-let frame = 0,
+let surface,
+  frame = 0,
   version = 0,
   active = null;
 const engines = { '2d': () => import('./draw.js'), '3d': () => import('./sculpt.js') };
@@ -53,7 +64,6 @@ function size() {
   fillGrid();
   arrange();
 }
-new ResizeObserver(size).observe(surface);
 
 function idle(i, slot, t) {
   const { cols, rows } = active;
@@ -149,46 +159,32 @@ function stop() {
   active = null;
   pointer.until = 0;
   surface.replaceChildren();
-  feedback.hidden = true;
 }
 
 // Every call deals a new cast.
-export async function show(dim) {
+async function show(dim) {
   stop();
   const ticket = version;
-  try {
-    if (!cache[dim]) {
-      feedback.textContent = 'Preparing characters…';
-      feedback.hidden = false;
-      const engine = await engines[dim]();
-      if (ticket !== version) return;
-      const canvas = document.createElement('canvas');
-      cache[dim] = { canvas, stage: engine.create(canvas) };
-    }
-    const { canvas, stage } = cache[dim];
-    feedback.hidden = true;
-    surface.append(canvas);
-    const offset = randomSeed() % species.length;
-    const now = performance.now();
-    active = {
-      dim,
-      stage,
-      slots: [],
-      last: now - 16,
-      start: now,
-      deal: (i) => recipe(dim, species[(i * 7 + offset) % species.length], randomSeed()),
-    };
-    size();
-    animate(now);
-  } catch (e) {
-    console.error(e);
-    stop();
-    feedback.textContent =
-      dim === '3d'
-        ? 'Could not open the 3D scene. Check that WebGL is turned on.'
-        : 'Could not draw the characters.';
-    feedback.hidden = false;
+  if (!cache[dim]) {
+    const engine = await engines[dim]();
+    if (ticket !== version) return;
+    const canvas = document.createElement('canvas');
+    cache[dim] = { canvas, stage: engine.create(canvas) };
   }
+  const { canvas, stage } = cache[dim];
+  surface.append(canvas);
+  const offset = randomSeed() % species.length;
+  const now = performance.now();
+  active = {
+    dim,
+    stage,
+    slots: [],
+    last: now - 16,
+    start: now,
+    deal: (i) => recipe(dim, species[(i * 7 + offset) % species.length], randomSeed()),
+  };
+  size();
+  animate(now);
 }
 
 function point(event) {
@@ -198,10 +194,23 @@ function point(event) {
   pointer.until = performance.now() + 2500;
 }
 
-surface.addEventListener('pointermove', point);
-surface.addEventListener('pointerdown', (e) => {
+function press(e) {
   if (!active || e.button !== 0 || !e.isPrimary) return;
   point(e);
   // In 3D a tap sends a wave through the grid.
   active.signal = { x: pointer.x, y: pointer.y, start: performance.now() };
-});
+}
+
+export function open(host) {
+  surface = host;
+  surface.style.setProperty('--paper', paper);
+  surface.addEventListener('pointermove', point);
+  surface.addEventListener('pointerdown', press);
+  new ResizeObserver(size).observe(surface);
+  let dim;
+  return {
+    show: (next) => show((dim = next)),
+    deal: () => show(dim),
+    close: stop,
+  };
+}

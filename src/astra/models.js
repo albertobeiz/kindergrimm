@@ -1,5 +1,5 @@
 import { pattern } from './felt/patterns.js';
-import { makeRng } from './rng.js';
+import { makeRng } from '../rng.js';
 
 export const randomSeed = () => Math.floor(Math.random() * 1e9);
 

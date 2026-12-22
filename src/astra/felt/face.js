@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { joint, tint } from './cloth.js';
-import { makeRng } from '../rng.js';
+import { makeRng } from '../../rng.js';
 
 const dark = '#211822',
   thread = '#36232a',
